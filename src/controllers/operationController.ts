@@ -11,6 +11,7 @@ import { Company } from '../models/company/companyModel'
 import { OperationReport } from '../models/operationReportModel'
 import ExcelJS from 'exceljs'
 import nodemailer from 'nodemailer'
+import { adjustPenDistribution } from '../utils/penDistribution'
 
 export const getPerformanceSummary = async (req: Request, res: Response) => {
     try {
@@ -135,10 +136,13 @@ export const createOperation = async (
                 if (totalUnits > 0) {
                     const pro = await Product.findById(item.productId)
                     if (pro) {
-                        // 1) Update base product stock
+                        // 1) Update base product stock & pen distribution
                         await Product.findByIdAndUpdate(item.productId, {
                             $inc: { units: totalUnits },
                         })
+                        if (item.penId || item.pen) {
+                            await adjustPenDistribution(item.productId, item.penId, item.pen, totalUnits)
+                        }
 
                         // 2) Specialized Manure Bag Handling
                         if (item.productName?.toLowerCase().includes('manure') && item.unitName?.toLowerCase().includes('bag')) {
@@ -234,6 +238,9 @@ export const updateOperation = async (req: Request, res: Response) => {
                     await Product.findByIdAndUpdate(oldOperation.productId, {
                         $inc: { units: diff },
                     })
+                    if (oldOperation.penId || oldOperation.pen) {
+                        await adjustPenDistribution(oldOperation.productId, oldOperation.penId, oldOperation.pen, diff)
+                    }
 
                     // Specialized Manure Bag Handling
                     if (oldOperation.productName?.toLowerCase().includes('manure') && oldOperation.unitName?.toLowerCase().includes('bag')) {
@@ -295,10 +302,13 @@ export const deleteOperation = async (req: Request, res: Response) => {
             const totalUnits = productionData.reduce((sum, entry) => sum + Number(entry.units || 0), 0) + Number(item.quantity || 0)
             
             if (totalUnits > 0) {
-                // Decrement product stock
+                // Decrement product stock & pen distribution
                 await Product.findByIdAndUpdate(item.productId, {
                     $inc: { units: -totalUnits },
                 })
+                if (item.penId || item.pen) {
+                    await adjustPenDistribution(item.productId, item.penId, item.pen, -totalUnits)
+                }
 
                 // Specialized Manure Bag Handling
                 if (item.productName?.toLowerCase().includes('manure') && item.unitName?.toLowerCase().includes('bag')) {

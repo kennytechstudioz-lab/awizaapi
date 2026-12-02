@@ -19,6 +19,7 @@ router
     .patch(upload.any(), productController_1.updateProductStock);
 router.route('/stocks/:id').delete(productController_1.deleteProductStocking);
 router.route('/:id/transfer').patch(upload.any(), productController_1.transferLivestock);
+router.route('/:id/pen-quantity').patch(upload.any(), productController_1.updatePenQuantity);
 router
     .route('/:id')
     .get(productController_1.getAProduct)

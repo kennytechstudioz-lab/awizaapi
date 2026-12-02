@@ -25,6 +25,7 @@ const companyModel_1 = require("../models/company/companyModel");
 const operationReportModel_1 = require("../models/operationReportModel");
 const exceljs_1 = __importDefault(require("exceljs"));
 const nodemailer_1 = __importDefault(require("nodemailer"));
+const penDistribution_1 = require("../utils/penDistribution");
 const getPerformanceSummary = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { dateFrom, dateTo } = req.query;
@@ -131,10 +132,13 @@ const createOperation = (req, res) => __awaiter(void 0, void 0, void 0, function
                 if (totalUnits > 0) {
                     const pro = yield productModel_1.Product.findById(item.productId);
                     if (pro) {
-                        // 1) Update base product stock
+                        // 1) Update base product stock & pen distribution
                         yield productModel_1.Product.findByIdAndUpdate(item.productId, {
                             $inc: { units: totalUnits },
                         });
+                        if (item.penId || item.pen) {
+                            yield (0, penDistribution_1.adjustPenDistribution)(item.productId, item.penId, item.pen, totalUnits);
+                        }
                         // 2) Specialized Manure Bag Handling
                         if (((_a = item.productName) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes('manure')) && ((_b = item.unitName) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes('bag'))) {
                             const bagName = `${item.unitName} of ${item.productName}`;
@@ -222,6 +226,9 @@ const updateOperation = (req, res) => __awaiter(void 0, void 0, void 0, function
                     yield productModel_1.Product.findByIdAndUpdate(oldOperation.productId, {
                         $inc: { units: diff },
                     });
+                    if (oldOperation.penId || oldOperation.pen) {
+                        yield (0, penDistribution_1.adjustPenDistribution)(oldOperation.productId, oldOperation.penId, oldOperation.pen, diff);
+                    }
                     // Specialized Manure Bag Handling
                     if (((_a = oldOperation.productName) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes('manure')) && ((_b = oldOperation.unitName) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes('bag'))) {
                         const bagName = `${oldOperation.unitName} of ${oldOperation.productName}`;
@@ -280,10 +287,13 @@ const deleteOperation = (req, res) => __awaiter(void 0, void 0, void 0, function
             const productionData = item.productionData || [];
             const totalUnits = productionData.reduce((sum, entry) => sum + Number(entry.units || 0), 0) + Number(item.quantity || 0);
             if (totalUnits > 0) {
-                // Decrement product stock
+                // Decrement product stock & pen distribution
                 yield productModel_1.Product.findByIdAndUpdate(item.productId, {
                     $inc: { units: -totalUnits },
                 });
+                if (item.penId || item.pen) {
+                    yield (0, penDistribution_1.adjustPenDistribution)(item.productId, item.penId, item.pen, -totalUnits);
+                }
                 // Specialized Manure Bag Handling
                 if (((_a = item.productName) === null || _a === void 0 ? void 0 : _a.toLowerCase().includes('manure')) && ((_b = item.unitName) === null || _b === void 0 ? void 0 : _b.toLowerCase().includes('bag'))) {
                     const bagName = `${item.unitName} of ${item.productName}`;

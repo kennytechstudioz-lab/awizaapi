@@ -14,6 +14,7 @@ import {
   transferLivestock,
   updateProduct,
   updateProductStock,
+  updatePenQuantity,
 } from '../controllers/productController'
 
 const router = express.Router()
@@ -31,6 +32,7 @@ router
 
 router.route('/stocks/:id').delete(deleteProductStocking)
 router.route('/:id/transfer').patch(upload.any(), transferLivestock)
+router.route('/:id/pen-quantity').patch(upload.any(), updatePenQuantity)
 
 router
   .route('/:id')
