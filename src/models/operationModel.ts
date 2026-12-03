@@ -19,6 +19,7 @@ export interface IOperation extends Document {
     staffName: string
     userId: string
     type: string
+    consumptionId?: string
     createdAt: Date
 }
 
@@ -42,7 +43,8 @@ const OperationSchema: Schema = new Schema(
         staffName: { type: String },
         userId: { type: String },
         type: { type: String },
-        createdAt: { type: Date },
+        consumptionId: { type: String },
+        createdAt: { type: Date, default: Date.now },
     },
     {
         timestamps: { createdAt: false, updatedAt: true },
